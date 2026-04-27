@@ -1,5 +1,15 @@
+from multiprocessing import connection
+
 from flask import *
 import os
+from flask_cors import CORS
+
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+upload_folder = os.path.join(BASE_DIR, "static", "images")
+
+# This will CREATE the folders automatically on the server
+os.makedirs(upload_folder, exist_ok=True)
 
 # import pymysql module
 # it helps create connection between python flask and mysqpl data
@@ -7,6 +17,7 @@ import pymysql
 
 # Create flask app and give name
 app = Flask(__name__)
+CORS(app)
 
 # configure the location to where your product images will be saved on your application
 app.config["UPLOAD_FOLDER"] = "static/images"
@@ -25,7 +36,7 @@ def signup():
         #print(username, email, password, phone)
 
         # establish a connection between flask/python and mysql
-        connection = pymysql.connect(host="localhost", user="root", password="", database="sokogardenonline")
+        connection = pymysql.connect(host="mysql-mutukuryan.alwaysdata.net", user="mutukuryan", password="modcom1234", database="mutukuryan_sokogarden")
 
         # create a cursor to execute  the sql queries
         cursor = connection.cursor()
@@ -44,9 +55,9 @@ def signup():
         connection.commit()
 
 
-        
+       
         return jsonify({"message": "User Registered successfully."})
-    
+   
 
 
 
@@ -61,7 +72,7 @@ def signin():
         #print(email, password)
 
         # establish a connection to database
-        connection = pymysql.connect(host="localhost",user= "root", password="", database="sokogardenonline")
+        connection = pymysql.connect(host="mysql-mutukuryan.alwaysdata.net",user= "mutukuryan", password="modcom1234", database="mutukuryan_sokogarden")
 
         # create a cursor
         cursor = connection.cursor()
@@ -94,7 +105,7 @@ def signin():
 # Below is the adding products route
 
 @app.route("/api/add_product", methods =["POST"])
-def Addproducts():
+def add_product():
     if request.method == "POST":
         # extract data entered on the form
         product_name = request.form["product_name"]
@@ -114,13 +125,13 @@ def Addproducts():
        # print(product_name, product_description, product_cost, product_photo)
 
        # establish a connection to the db
-        connection = pymysql.connect(host="localhost",user= "root", password="", database="sokogardenonline")
+        connection = pymysql.connect(host="mysql-mutukuryan.alwaysdata.net",user= "mutukuryan", password="modcom1234", database="mutukuryan_sokogarden")
 
         # create a cursor
         cursor = connection.cursor()
 
         # structure the sql query to insert product details from db
-        sql = "INSERT INTO product_details(product_name, product_description, product_cost, product_photo) VALUES (%s, %s, %s, %s)"
+        sql = """INSERT INTO product_details(product_name, product_description, product_cost, product_photo) VALUES (%s, %s, %s, %s)"""
 
         # create a tuple that will hold data where they are currently held onto the diff variable declared
         data = (product_name, product_description, product_cost, filename)
@@ -130,32 +141,22 @@ def Addproducts():
 
         # commit the changes to db
         connection.commit()
-    
-
-       
-
-       
-
-
-
-
-
-
+        cursor.close()
 
 
         return jsonify({"message": "Product Added Successfully."})
-    
+   
 
 
 # below is the route for fetching products
-@app.route("/api/get_product", methods = ["GET"])
+@app.route("/api/get_products", methods = ["GET"])
 def get_products():
     # create a connection to the database
-        connection = pymysql.connect(host="localhost",user= "root", password="", database="sokogardenonline")
+        connection = pymysql.connect(host="mysql-mutukuryan.alwaysdata.net",user= "mutukuryan", password="modcom1234", database="mutukuryan_sokogarden")
         # create a cursor
         cursor = connection.cursor(pymysql.cursors.DictCursor)
 
-        #structure the query 
+        #structure the query
         sql = "SELECT * FROM product_details"
 
         # execute the cursor
@@ -164,19 +165,37 @@ def get_products():
         #create a variable that will store the data fetched from the table
         products = cursor.fetchall()
 
+        cursor.close()
+        connection.close()
 
 
-        return jsonify({"message":"Get Products Route Accessed"})
 
 
 
-# Mpesa Payment Route/Endpoint 
+        return jsonify(products)
+@app.route('/api/get_fullmeals')
+def get_fullmeals():
+    conn = mysql.connector.connect(
+        host="your-db-host",
+        user="your-db-user",
+        password="your-db-password",
+        database="your-db-name"
+    )
+    cursor = conn.cursor(dictionary=True)
+    cursor.execute("SELECT * FROM fullmeals")
+    meals = cursor.fetchall()
+    conn.close()
+    return jsonify(meals)
+
+
+
+# Mpesa Payment Route/Endpoint
 import requests
 import datetime
 import base64
 from requests.auth import HTTPBasicAuth
  
-@app.route('/api/mpesa_payment', methods=['POST'])
+@app.route('/api/make_payment', methods=['POST'])
 def mpesa_payment():
     if request.method == 'POST':
         amount = request.form['amount']
